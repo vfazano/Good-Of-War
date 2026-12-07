@@ -50,7 +50,7 @@ public class GamePanel extends JPanel {
     private Player player;
     private SpartanBoss boss;
     private int stageNumber;
-    private static final int FINAL_STAGE = 3;
+    private static final int FINAL_STAGE = 4;
 
     // Coleções polimórficas
     private final List<Enemy> enemies;
@@ -87,7 +87,7 @@ public class GamePanel extends JPanel {
 
     private void loadStage(int nextStage) {
         this.stageNumber = nextStage;
-        int levelWidth = nextStage == 1 ? 1900 : nextStage == 2 ? 2200 : 2400;
+        int levelWidth = nextStage == 1 ? 1900 : nextStage == 2 ? 2200 : nextStage == 3 ? 2400 : 2800;
         this.level = new Level(levelWidth, 700, nextStage);
         player.setPosition(100, 452);
         player.setVelocity(0, 0);
@@ -99,17 +99,22 @@ public class GamePanel extends JPanel {
         if (nextStage == 1) {
             enemies.add(new SpartanLegionnaire(480, 456));
             enemies.add(new SpartanLegionnaire(870, 456));
-            enemies.add(new SpartanBrute(1360, 442));
+            enemies.add(new SpartanBrute(1360, 410));
         } else if (nextStage == 2) {
             enemies.add(new SpartanLegionnaire(420, 456));
-            enemies.add(new SpartanBrute(760, 442));
+            enemies.add(new SpartanBrute(760, 410));
             enemies.add(new SpartanLegionnaire(1180, 456));
-            enemies.add(new SpartanBrute(1640, 442));
-        } else {
+            enemies.add(new SpartanBrute(1640, 410));
+        } else if (nextStage == 3) {
             enemies.add(new SpartanLegionnaire(470, 456));
-            enemies.add(new SpartanBrute(850, 442));
+            enemies.add(new SpartanBrute(850, 410));
             enemies.add(new SpartanLegionnaire(1270, 456));
-            boss = new SpartanBoss(2050, 424);
+            enemies.add(new SpartanBrute(1770, 410));
+        } else {
+            enemies.add(new SpartanLegionnaire(520, 456));
+            enemies.add(new SpartanBrute(1020, 410));
+            enemies.add(new SpartanLegionnaire(1630, 456));
+            boss = new SpartanBoss(2500, 378);
             enemies.add(boss);
         }
         camera.reset();
@@ -125,7 +130,15 @@ public class GamePanel extends JPanel {
 
         // 1. Controle de telas / Estados de Jogo
         if (state == GameState.MENU) {
-            if (inputManager.isRestart() || inputManager.isJump() || inputManager.isLightAttack()) {
+            if (inputManager.isMenuUp()) {
+                menuOverlay.moveSelection(-1);
+            } else if (inputManager.isMenuDown()) {
+                menuOverlay.moveSelection(1);
+            }
+            if (inputManager.isMenuBack()) {
+                menuOverlay.goBack();
+            }
+            if (inputManager.isMenuConfirm() && menuOverlay.confirmSelection()) {
                 state = GameState.PLAYING;
             }
             return;
@@ -369,7 +382,7 @@ public class GamePanel extends JPanel {
 
         // 6. Overlays de Menu, Pause, Game Over e Vitória
         menuOverlay.render(g2, state, SCREEN_WIDTH, SCREEN_HEIGHT,
-            player.getComboTracker().getMaxComboAchieved(), stageNumber);
+            player.getComboTracker().getMaxComboAchieved(), stageNumber, this);
 
         g2.dispose();
     }

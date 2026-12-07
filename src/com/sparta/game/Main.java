@@ -30,6 +30,7 @@ public class Main {
                 window.pack();
                 window.setLocationRelativeTo(null); // Centraliza na tela
                 window.setVisible(true);
+                gamePanel.requestFocusInWindow();
 
                 // Inicia o Game Loop de 60 FPS
                 GameLoop gameLoop = new GameLoop(gamePanel);

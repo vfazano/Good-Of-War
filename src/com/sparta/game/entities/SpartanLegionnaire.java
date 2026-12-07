@@ -80,38 +80,64 @@ public class SpartanLegionnaire extends Enemy {
         int cy = (int) y;
         int dir = facingRight ? 1 : -1;
 
-        // 1. Pernas
+        // 1. Grevas, sandalias e joelheiras.
         g2.setColor(new Color(60, 40, 20));
-        g2.fillRect(cx - 10, cy + 44, 8, 20);
-        g2.fillRect(cx + 2, cy + 44, 8, 20);
+        g2.fillRoundRect(cx - 10, cy + 43, 8, 18, 3, 3);
+        g2.fillRoundRect(cx + 2, cy + 43, 8, 18, 3, 3);
+        g2.setColor(new Color(185, 137, 54));
+        g2.fillRect(cx - 9, cy + 47, 6, 9);
+        g2.fillRect(cx + 3, cy + 47, 6, 9);
+        g2.setColor(new Color(42, 33, 29));
+        g2.fillRect(cx - 11, cy + 60, 10, 4);
+        g2.fillRect(cx + 1, cy + 60, 10, 4);
 
-        // 2. Túnica Vermelha e Armadura de Bronze
-        g2.setColor(new Color(160, 20, 20));
-        g2.fillRect(cx - 13, cy + 34, 26, 12);
-        g2.setColor(new Color(185, 135, 45)); // Couraça de bronze
-        g2.fillRect(cx - 12, cy + 18, 24, 18);
+        // 2. Túnica de couro, tiras e couraça de bronze com relevo.
+        g2.setColor(new Color(75, 38, 35));
+        g2.fillPolygon(new int[]{cx - 14, cx + 14, cx + 12, cx - 12},
+                new int[]{cy + 33, cy + 33, cy + 47, cy + 47}, 4);
+        g2.setColor(new Color(146, 38, 31));
+        for (int strip = -9; strip <= 6; strip += 5) {
+            g2.fillPolygon(new int[]{cx + strip, cx + strip + 4, cx + strip + 3, cx + strip},
+                    new int[]{cy + 35, cy + 35, cy + 46, cy + 46}, 4);
+        }
+        g2.setColor(new Color(151, 105, 47));
+        g2.fillRoundRect(cx - 13, cy + 18, 26, 18, 5, 5);
+        g2.setColor(new Color(205, 162, 76));
+        g2.drawLine(cx - 8, cy + 21, cx + 8, cy + 21);
+        g2.drawLine(cx, cy + 23, cx, cy + 32);
+        g2.setColor(new Color(79, 56, 38));
+        g2.fillOval(cx - 3, cy + 26, 6, 6);
 
-        // 3. Elmo Coríntio Espartano com Penacho Vermelho
-        g2.setColor(new Color(185, 135, 45));
+        // 3. Elmo com protetores de bochecha e penacho curto.
+        g2.setColor(new Color(168, 119, 49));
         g2.fillOval(cx - 10, cy + 2, 20, 18);
-        g2.fillRect(cx - 10, cy + 10, 20, 10);
+        g2.fillPolygon(new int[]{cx - 10, cx - 5, cx - 6, cx - 12},
+                new int[]{cy + 10, cy + 15, cy + 23, cy + 19}, 4);
+        g2.fillPolygon(new int[]{cx + 10, cx + 5, cx + 6, cx + 12},
+                new int[]{cy + 10, cy + 15, cy + 23, cy + 19}, 4);
 
-        // Abertura em "T" do elmo
-        g2.setColor(Color.BLACK);
-        g2.fillRect(cx + (dir > 0 ? 0 : -6), cy + 8, 6, 8);
+        // Abertura dos olhos e nariz.
+        g2.setColor(new Color(42, 32, 29));
+        g2.fillRect(cx - 6, cy + 9, 12, 4);
+        g2.fillRect(cx - 2, cy + 13, 4, 5);
+        g2.setColor(new Color(234, 173, 75));
+        g2.drawLine(cx - 8, cy + 7, cx + 8, cy + 7);
 
-        // Penacho de crina de cavalo vermelho no topo
-        g2.setColor(new Color(200, 25, 25));
-        g2.fillRect(cx - 4, cy - 6, 8, 8);
+        // Penacho de crina vermelha.
+        g2.setColor(new Color(173, 34, 29));
+        g2.fillPolygon(new int[]{cx - 5, cx - 4, cx, cx + 5, cx + 4},
+                new int[]{cy + 5, cy - 5, cy - 11, cy - 5, cy + 5}, 5);
 
-        // 4. Lança Espartana (Dory)
-        g2.setColor(new Color(120, 80, 40)); // Haste de madeira
+        // 4. Lança de madeira com ponta de ferro e contrapeso.
+        g2.setColor(new Color(101, 69, 38));
         int spearReach = attacking ? (dir * 45) : (dir * 15);
-        g2.fillRect(cx + dir * 8, cy + 22, spearReach, 4);
+        g2.fillRect(cx + dir * 8, cy + 22, spearReach, 3);
 
-        // Ponta de ferro da lança
-        g2.setColor(new Color(200, 200, 210));
-        g2.fillRect(cx + dir * 8 + spearReach, cy + 20, dir * 12, 8);
+        g2.setColor(new Color(205, 207, 198));
+        g2.fillPolygon(new int[]{cx + dir * 8 + spearReach, cx + dir * 8 + spearReach + dir * 15,
+                cx + dir * 8 + spearReach}, new int[]{cy + 18, cy + 23, cy + 28}, 3);
+        g2.setColor(new Color(145, 105, 54));
+        g2.fillOval(cx - dir * 12, cy + 21, 5, 5);
 
         // 5. Barra de vida individual sobre o inimigo
         renderMiniHealthBar(g2, cx, cy);

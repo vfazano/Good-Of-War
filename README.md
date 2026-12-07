@@ -8,11 +8,12 @@ Um jogo de ação hack-and-slash 2D side-scroller inspirado na franquia God of W
 
 ## 📸 Visão Geral
 
-- **Protagonista:** Kratos, o Fantasma de Esparta, com as Lâminas do Caos
-- **Cenário:** Templo de Esparta / Portões de Ares
-- **Inimigos:** Legionários Espartanos, Brutos Pesados e o General de Esparta (Boss)
-- **Mecânicas:** Combos, Fúria Espartana, XP e melhorias, baús de recompensa, três arenas e chefe em três fases
-- **Gráficos:** 100% procedurais via `Graphics2D` (sem sprites externos)
+- **Protagonista:** Guerreiro espartano careca e barbado, couraça branca com meandros vermelhos, saia grega vermelha, escudo e kopis
+- **Cenários:** Atenas, Templo de Pandora, Caminho de Hades e Monte Olimpo, cada um com paisagem própria
+- **Inimigos:** Legionários ágeis, minotauros de grande porte e Ares como chefe final
+- **Mecânicas:** Combos, Fúria Espartana, XP e melhorias, baús de recompensa, quatro arenas e chefe em três fases
+- **Gráficos:** cenários, protagonista e Ares desenhados proceduralmente via `Graphics2D`; `GAME/image.png` é apenas referência visual
+- **Menu:** GIF animado de abertura, início do jogo, guia de controles e página com regras e conceitos de POO
 - **Áudio:** MP3 de menu e gameplay via JLayer; efeitos sintetizados via `javax.sound.sampled`
 
 ---
@@ -53,7 +54,7 @@ Jogo Senai/
 │       ├── effects/
 │       │   ├── Particle.java            # Classe abstrata base de partículas
 │       │   ├── BloodParticle.java       # Respingo de sangue
-│       │   ├── FireParticle.java        # Chama das Lâminas do Caos
+│       │   ├── FireParticle.java        # Partículas de fogo das armas
 │       │   ├── FloatingText.java        # Texto flutuante de dano
 │       │   └── SparkParticle.java       # Faísca de metal/bloqueio
 │       ├── entities/
@@ -74,6 +75,8 @@ Jogo Senai/
 │           ├── Chest.java               # Baús interativos com recompensas
 │           ├── Platform.java            # Plataforma de pedra
 │           └── Torch.java               # Tocha/Brazeiro com luz dinâmica
+├── GAME/
+│   └── image.png                        # Referência visual de Ares (não carregada pelo jogo)
 ├── docs/
 │   ├── GITFLOW.md                       # Metodologia Gitflow
 │   ├── COMMIT_PATTERN.md               # Padrão Conventional Commits
@@ -99,7 +102,7 @@ Jogo Senai/
 | :--- | :--- |
 | `A` / `D` ou `←` / `→` | Movimentar Kratos |
 | `W` / `Espaço` | Salto Atlético |
-| `J` ou `Z` | Ataque Leve (Combo de 3 golpes com as Lâminas do Caos) |
+| `J` ou `Z` | Ataque Leve (Combo de 3 golpes com as kopis gêmeas) |
 | `K` ou `X` | Cyclone of Chaos (Ataque pesado em área 360°) |
 | `L` ou `C` | Esquiva Espartana (Invulnerabilidade temporária) |
 | `U` ou `Shift` | Bloqueio com Escudo (Aspis Espartano) |
@@ -147,6 +150,7 @@ java -cp "bin;lib\jlayer-1.0.1.jar" com.sparta.game.Main
 
 | Documento | Conteúdo |
 | :--- | :--- |
+| [`docs/ROTEIRO_VIDEO_POO.md`](docs/ROTEIRO_VIDEO_POO.md) | Roteiro simples para explicar os quatro pilares da POO em um vídeo |
 | [`docs/TECNOLOGIAS.md`](docs/TECNOLOGIAS.md) | Tecnologias, bibliotecas, arquitetura e fluxo de execucao do jogo |
 | [`docs/OOP_CONCEPTS.md`](docs/OOP_CONCEPTS.md) | Diagrama UML e defesa técnica dos 4 pilares da POO |
 | [`docs/GITFLOW.md`](docs/GITFLOW.md) | Fluxo de trabalho com branches e Pull Requests |

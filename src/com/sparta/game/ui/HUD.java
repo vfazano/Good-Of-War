@@ -13,8 +13,7 @@ import java.awt.Graphics2D;
  * ============================================================================
  * INTERFACE DE USUÁRIO (HUD) — TEMA GOD OF WAR
  * ============================================================================
- * Renderiza os mostradores de vida espartana (verde e vermelho), medidor de
- * Fúria Espartana, contador de combos e a barra monumental do Chefe de Fase.
+ * Renderiza o brasão do guerreiro, seus medidores, combos e a barra do chefe.
  */
 public class HUD {
 
@@ -58,22 +57,22 @@ public class HUD {
     }
 
     private void renderProgress(Graphics2D g, Player player) {
-        int x = 24;
-        int y = 64;
-        int barW = 180;
-        g.setColor(new Color(30, 20, 20, 210));
-        g.fillRect(x, y, barW, 7);
+        int x = 82;
+        int y = 73;
+        int barW = 156;
+        g.setColor(new Color(20, 18, 19, 210));
+        g.fillRoundRect(x, y, barW, 5, 4, 4);
         g.setColor(new Color(85, 140, 205));
         double progress = (double) player.getExperience() / player.getExperienceToNextLevel();
-        g.fillRect(x, y, (int) (barW * progress), 7);
+        g.fillRoundRect(x, y, (int) (barW * progress), 5, 4, 4);
         g.setFont(textFont);
-        g.setColor(Color.WHITE);
+        g.setColor(new Color(225, 214, 188));
         g.drawString("NIVEL " + player.getLevel() + "   XP " + player.getExperience()
-                + " / " + player.getExperienceToNextLevel(), x, y + 20);
+                + " / " + player.getExperienceToNextLevel(), x, y + 17);
     }
 
     private void renderStageLabel(Graphics2D g, int stageNumber, int screenWidth) {
-        String[] names = {"", "TEMPLO DE ESPARTA", "ARENA DE ARES", "PORTOES DE ARES"};
+        String[] names = {"", "ATENAS", "TEMPLO DE PANDORA", "CAMINHO DE HADES", "MONTE OLIMPO"};
         String label = stageNumber >= 1 && stageNumber < names.length ? names[stageNumber] : "ARENA";
         g.setFont(greekTitleFont);
         g.setColor(new Color(235, 205, 143));
@@ -82,62 +81,99 @@ public class HUD {
     }
 
     private void renderPlayerHealthBar(Graphics2D g, Player player) {
-        int x = 24;
-        int y = 20;
-        int barW = 220;
-        int barH = 16;
+        int panelX = 75;
+        int panelY = 12;
+        int panelW = 177;
+        int panelH = 58;
+        int x = 84;
+        int barW = 154;
 
-        // Borda decorada em bronze
-        g.setColor(new Color(25, 20, 15, 220));
-        g.fillRect(x - 4, y - 4, barW + 8, barH + 8);
-        g.setColor(new Color(170, 130, 45));
-        g.setStroke(new BasicStroke(2));
-        g.drawRect(x - 4, y - 4, barW + 8, barH + 8);
+        g.setColor(new Color(17, 15, 17, 218));
+        g.fillRoundRect(panelX, panelY, panelW, panelH, 12, 12);
+        g.setColor(new Color(176, 132, 66, 220));
+        g.setStroke(new BasicStroke(1.5f));
+        g.drawRoundRect(panelX, panelY, panelW, panelH, 12, 12);
+        renderWarriorCrest(g, 16, 16, 54);
 
-        // Fundo vermelho escuro (dano)
-        g.setColor(new Color(90, 15, 15));
-        g.fillRect(x, y, barW, barH);
-
-        // Vida atual em verde clássico de God of War
-        double hpPct = (double) player.getHealth() / player.getMaxHealth();
-        g.setColor(new Color(40, 200, 60));
-        g.fillRect(x, y, (int) (barW * hpPct), barH);
-
-        // Texto com numeração da vida
         g.setFont(textFont);
-        g.setColor(Color.WHITE);
-        g.drawString("HP: " + player.getHealth() + " / " + player.getMaxHealth(), x + 8, y + 13);
+        g.setColor(new Color(245, 229, 194));
+        g.drawString("VIDA", x, 23);
+        String healthText = player.getHealth() + " / " + player.getMaxHealth();
+        int textWidth = g.getFontMetrics().stringWidth(healthText);
+        g.drawString(healthText, x + barW - textWidth, 23);
+
+        int barY = 27;
+        int barH = 12;
+        g.setColor(new Color(48, 20, 21));
+        g.fillRoundRect(x, barY, barW, barH, 5, 5);
+        double hpPct = (double) player.getHealth() / player.getMaxHealth();
+        int healthWidth = (int) (barW * Math.max(0, Math.min(1, hpPct)));
+        g.setColor(new Color(70, 177, 82));
+        g.fillRoundRect(x, barY, healthWidth, barH, 5, 5);
+        g.setColor(new Color(153, 229, 132, 150));
+        g.drawLine(x + 4, barY + 2, x + Math.max(4, healthWidth - 4), barY + 2);
     }
 
     private void renderRageMeter(Graphics2D g, Player player) {
-        int x = 24;
-        int y = 46;
-        int barW = 180;
-        int barH = 10;
+        int x = 84;
+        int barX = 120;
+        int y = 45;
+        int barW = 118;
+        int barH = 8;
 
-        // Fundo do medidor
-        g.setColor(new Color(30, 20, 20, 200));
-        g.fillRect(x - 2, y - 2, barW + 4, barH + 4);
-        g.setColor(new Color(140, 80, 30));
-        g.drawRect(x - 2, y - 2, barW + 4, barH + 4);
+        g.setFont(textFont);
+        g.setColor(new Color(245, 229, 194));
+        g.drawString("FURIA", x, y + 7);
+        g.setColor(new Color(38, 27, 24));
+        g.fillRoundRect(barX, y, barW, barH, 4, 4);
 
-        // Preenchimento de Fúria
         double ragePct = player.isInRageMode()
             ? (double) player.getRageTimer() / player.getRageDuration()
             : (double) player.getRage() / player.getMaxRage();
-        Color rageColor = player.isInRageMode() ? new Color(255, 30, 10) : new Color(255, 140, 0);
+        Color rageColor = player.isInRageMode() ? new Color(239, 51, 28) : new Color(217, 126, 48);
+        int rageWidth = (int) (barW * Math.max(0, Math.min(1, ragePct)));
         g.setColor(rageColor);
-        g.fillRect(x, y, (int) (barW * ragePct), barH);
+        g.fillRoundRect(barX, y, rageWidth, barH, 4, 4);
+        g.setColor(new Color(255, 211, 135, 150));
+        g.drawLine(barX + 3, y + 1, barX + Math.max(3, rageWidth - 3), y + 1);
 
-        // Indicador de fúria cheia
         if (player.getRage() >= player.getMaxRage() && !player.isInRageMode()) {
-            g.setFont(textFont);
-            g.setColor(new Color(255, 220, 40));
-            g.drawString("★ FÚRIA PRONTA! [E] / [I] ★", x + barW + 12, y + 10);
+            g.setColor(new Color(255, 222, 130));
+            g.drawOval(barX + barW - 8, y - 2, 11, 11);
         } else if (player.isInRageMode()) {
             g.setFont(textFont);
-            g.setColor(new Color(255, 50, 20));
-            g.drawString("FURIA ATIVA: " + ((player.getRageTimer() + 59) / 60) + "s", x + barW + 12, y + 10);
+            g.setColor(new Color(255, 235, 205));
+            g.drawString(((player.getRageTimer() + 59) / 60) + "s", barX + barW - 20, y + 7);
+        }
+    }
+
+    private void renderWarriorCrest(Graphics2D g, int x, int y, int size) {
+        g.setColor(new Color(12, 10, 10, 150));
+        g.fillOval(x + 2, y + 3, size, size);
+        g.setColor(new Color(48, 35, 29));
+        g.fillOval(x, y, size, size);
+        g.setColor(new Color(203, 158, 82));
+        g.setStroke(new BasicStroke(3));
+        g.drawOval(x + 1, y + 1, size - 3, size - 3);
+        g.setColor(new Color(103, 133, 69));
+        g.fillOval(x + 7, y + 7, size - 14, size - 14);
+        g.setColor(new Color(210, 178, 112));
+        g.setStroke(new BasicStroke(1));
+        g.drawOval(x + 9, y + 9, size - 18, size - 18);
+
+        int cx = x + size / 2;
+        int cy = y + size / 2;
+        g.setColor(new Color(121, 34, 30));
+        g.fillPolygon(new int[]{cx, cx + 13, cx + 10, cx, cx - 10, cx - 13},
+                new int[]{cy - 17, cy - 8, cy + 7, cy + 17, cy + 7, cy - 8}, 6);
+        g.setColor(new Color(226, 186, 101));
+        g.drawPolygon(new int[]{cx, cx + 13, cx + 10, cx, cx - 10, cx - 13},
+                new int[]{cy - 17, cy - 8, cy + 7, cy + 17, cy + 7, cy - 8}, 6);
+        g.setColor(new Color(239, 208, 127));
+        g.fillOval(cx - 4, cy - 4, 8, 8);
+        g.setColor(new Color(91, 62, 38));
+        for (int i = -1; i <= 1; i++) {
+            g.drawLine(cx + i * 5, cy - 8, cx + i * 5, cy + 7);
         }
     }
 
@@ -183,9 +219,9 @@ public class HUD {
         // Título do Chefe
         g.setFont(greekTitleFont);
         g.setColor(new Color(255, 215, 100));
-        String title = boss.getPhase() == 3 ? "ARAUTO DE ARES — IRA DE ARES"
-            : boss.getPhase() == 2 ? "ARAUTO DE ARES — GENERAL FURIOSO"
-            : "ARAUTO DE ARES — GENERAL DE ESPARTA";
+        String title = boss.getPhase() == 3 ? "ARES — FÚRIA DIVINA"
+            : boss.getPhase() == 2 ? "ARES — DEUS DA GUERRA"
+            : "ARES, DEUS DA GUERRA";
         int strW = g.getFontMetrics().stringWidth(title);
         g.drawString(title, (screenWidth - strW) / 2, y - 4);
 

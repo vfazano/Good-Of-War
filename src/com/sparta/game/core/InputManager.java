@@ -29,8 +29,12 @@ public class InputManager implements KeyListener {
     private boolean upgradeHealth;
     private boolean upgradeDamage;
     private boolean upgradeRage;
+    private boolean menuUp;
+    private boolean menuDown;
+    private boolean menuConfirm;
+    private boolean menuBack;
 
-    public void update() {
+    public synchronized void update() {
         left = isDown(KeyEvent.VK_A) || isDown(KeyEvent.VK_LEFT);
         right = isDown(KeyEvent.VK_D) || isDown(KeyEvent.VK_RIGHT);
         jump = wasJustPressed(KeyEvent.VK_W) || wasJustPressed(KeyEvent.VK_UP) || wasJustPressed(KeyEvent.VK_SPACE);
@@ -45,6 +49,10 @@ public class InputManager implements KeyListener {
         upgradeHealth = wasJustPressed(KeyEvent.VK_1);
         upgradeDamage = wasJustPressed(KeyEvent.VK_2);
         upgradeRage = wasJustPressed(KeyEvent.VK_3);
+        menuUp = wasJustPressed(KeyEvent.VK_UP) || wasJustPressed(KeyEvent.VK_W);
+        menuDown = wasJustPressed(KeyEvent.VK_DOWN) || wasJustPressed(KeyEvent.VK_S);
+        menuConfirm = wasJustPressed(KeyEvent.VK_ENTER) || wasJustPressed(KeyEvent.VK_SPACE);
+        menuBack = wasJustPressed(KeyEvent.VK_ESCAPE) || wasJustPressed(KeyEvent.VK_BACK_SPACE);
 
         // Limpa o buffer de pulso único
         for (int i = 0; i < justPressed.length; i++) {
@@ -67,7 +75,7 @@ public class InputManager implements KeyListener {
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
+    public synchronized void keyPressed(KeyEvent e) {
         int code = e.getKeyCode();
         if (code >= 0 && code < keys.length) {
             if (!keys[code]) {
@@ -78,7 +86,7 @@ public class InputManager implements KeyListener {
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
+    public synchronized void keyReleased(KeyEvent e) {
         int code = e.getKeyCode();
         if (code >= 0 && code < keys.length) {
             keys[code] = false;
@@ -104,5 +112,9 @@ public class InputManager implements KeyListener {
     public boolean isUpgradeHealth() { return upgradeHealth; }
     public boolean isUpgradeDamage() { return upgradeDamage; }
     public boolean isUpgradeRage() { return upgradeRage; }
+    public boolean isMenuUp() { return menuUp; }
+    public boolean isMenuDown() { return menuDown; }
+    public boolean isMenuConfirm() { return menuConfirm; }
+    public boolean isMenuBack() { return menuBack; }
 }
 

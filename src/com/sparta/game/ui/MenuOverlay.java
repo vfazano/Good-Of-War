@@ -4,8 +4,14 @@ import com.sparta.game.core.GameState;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import java.io.File;
+import javax.swing.ImageIcon;
 
 /**
  * ============================================================================
@@ -18,7 +24,16 @@ public class MenuOverlay {
     private final Font subtitleFont;
     private final Font buttonFont;
     private final Font detailFont;
+    private final Image menuBackground;
     private double animTimer;
+    private int selectedOption;
+    private MenuScreen menuScreen;
+
+    private enum MenuScreen {
+        MAIN,
+        HOW_TO_PLAY,
+        GAME_RULES
+    }
 
     public MenuOverlay() {
         this.titleFont = new Font("Georgia", Font.BOLD, 42);
@@ -26,16 +41,60 @@ public class MenuOverlay {
         this.buttonFont = new Font("Arial", Font.BOLD, 18);
         this.detailFont = new Font("Arial", Font.PLAIN, 13);
         this.animTimer = 0;
+        this.selectedOption = 0;
+        this.menuScreen = MenuScreen.MAIN;
+
+        File backgroundFile = new File("GAME\\Guerreiro em Chamas_ Good of War.gif");
+        if (!backgroundFile.isFile()) {
+            throw new IllegalStateException("GIF do menu não encontrado: "
+                    + backgroundFile.getAbsolutePath());
+        }
+        ImageIcon backgroundIcon = new ImageIcon(backgroundFile.getAbsolutePath());
+        if (backgroundIcon.getIconWidth() <= 0 || backgroundIcon.getIconHeight() <= 0) {
+            throw new IllegalStateException("Não foi possível carregar o GIF do menu: "
+                    + backgroundFile.getAbsolutePath());
+        }
+        this.menuBackground = backgroundIcon.getImage();
     }
 
     public void update() {
         animTimer += 0.05;
     }
 
-    public void render(Graphics2D g, GameState state, int screenWidth, int screenHeight, int maxCombo, int stageNumber) {
+    public void moveSelection(int direction) {
+        if (menuScreen == MenuScreen.MAIN) {
+            selectedOption = (selectedOption + direction + 3) % 3;
+        }
+    }
+
+    public boolean confirmSelection() {
+        if (menuScreen != MenuScreen.MAIN) {
+            return false;
+        }
+        if (selectedOption == 0) {
+            return true;
+        }
+        menuScreen = selectedOption == 1 ? MenuScreen.HOW_TO_PLAY : MenuScreen.GAME_RULES;
+        return false;
+    }
+
+    public void goBack() {
+        if (menuScreen != MenuScreen.MAIN) {
+            menuScreen = MenuScreen.MAIN;
+        }
+    }
+
+    public void render(Graphics2D g, GameState state, int screenWidth, int screenHeight, int maxCombo,
+            int stageNumber, Component observer) {
         switch (state) {
             case MENU:
-                renderStartMenu(g, screenWidth, screenHeight);
+                if (menuScreen == MenuScreen.MAIN) {
+                    renderStartMenu(g, screenWidth, screenHeight, observer);
+                } else if (menuScreen == MenuScreen.HOW_TO_PLAY) {
+                    renderHowToPlay(g, screenWidth, screenHeight, observer);
+                } else {
+                    renderGameRules(g, screenWidth, screenHeight, observer);
+                }
                 break;
             case PAUSED:
                 renderPauseMenu(g, screenWidth, screenHeight);
@@ -57,72 +116,127 @@ public class MenuOverlay {
         }
     }
 
-    private void renderStartMenu(Graphics2D g, int width, int height) {
-        // Escurecimento de fundo
-        g.setColor(new Color(15, 10, 12, 235));
+    private void renderStartMenu(Graphics2D g, int width, int height, Component observer) {
+        drawAnimatedBackground(g, width, height, observer);
+        g.setPaint(new GradientPaint(0, 0, new Color(5, 4, 5, 205),
+                width * 0.76f, 0, new Color(8, 5, 5, 5)));
         g.fillRect(0, 0, width, height);
+        g.setColor(new Color(9, 6, 8, 90));
+        g.fillRect(0, height - 155, width, 155);
 
-        // Caixa ornamental de apresentação
-        int boxW = 760;
-        int boxH = 460;
-        int bx = (width - boxW) / 2;
-        int by = (height - boxH) / 2;
+        g.setFont(detailFont);
+        g.setColor(new Color(224, 181, 111));
+        g.drawString("UMA JORNADA DE ESPARTA", 76, 254);
+        g.setColor(new Color(194, 146, 70, 180));
+        g.fillRect(76, 265, 290, 1);
 
-        g.setColor(new Color(30, 20, 22));
-        g.fillRect(bx, by, boxW, boxH);
-        g.setColor(new Color(190, 140, 45));
-        g.setStroke(new BasicStroke(3));
-        g.drawRect(bx, by, boxW, boxH);
+        String[] options = {"INICIAR JOGO", "COMO JOGAR", "REGRAS E PROJETO"};
+        for (int i = 0; i < options.length; i++) {
+            int y = 316 + i * 48;
+            boolean selected = i == selectedOption;
+            g.setFont(selected ? subtitleFont : buttonFont);
+            g.setColor(selected ? new Color(255, 218, 133) : new Color(224, 211, 192));
+            if (selected) {
+                float pulse = (float) ((Math.sin(animTimer * 3) + 1.0) * 0.5);
+                g.setColor(new Color(255, (int) (185 + pulse * 55), 93));
+                g.drawString("›", 75, y);
+            }
+            g.drawString(options[i], 100, y);
+        }
 
-        // Título Principal
+        g.setFont(detailFont);
+        g.setColor(new Color(229, 218, 200));
+        g.drawString("↑ / ↓ ou W / S  •  ENTER seleciona", 76, height - 32);
+    }
+
+    private void renderHowToPlay(Graphics2D g, int width, int height, Component observer) {
+        drawSubmenuBackground(g, width, height, observer, "COMO JOGAR");
+        String[][] controls = {
+            {"A / D ou ← / →", "Movimentar o guerreiro"},
+            {"W / ↑ / Espaço", "Pular"},
+            {"J ou Z", "Ataque leve — combo de três golpes"},
+            {"K ou X", "Ataque pesado em área"},
+            {"L ou C", "Esquivar"},
+            {"U ou Shift", "Bloquear com o escudo"},
+            {"I", "Ativar a Fúria Espartana"},
+            {"E", "Abrir baús próximos"},
+            {"1 / 2 / 3", "Escolher melhoria ao subir de nível"},
+            {"P ou Esc", "Pausar / retomar durante a partida"}
+        };
+        int firstY = 157;
+        for (int i = 0; i < controls.length; i++) {
+            int y = firstY + i * 27;
+            g.setFont(buttonFont);
+            g.setColor(new Color(246, 207, 123));
+            g.drawString(controls[i][0], 135, y);
+            g.setFont(detailFont);
+            g.setColor(new Color(239, 230, 215));
+            g.drawString(controls[i][1], 350, y);
+        }
+        drawBackHint(g, width, height);
+    }
+
+    private void renderGameRules(Graphics2D g, int width, int height, Component observer) {
+        drawSubmenuBackground(g, width, height, observer, "REGRAS E PROJETO");
+        String[][] sections = {
+            {"OBJETIVO", "Atravesse quatro arenas, derrote as tropas inimigas e enfrente Ares no Olimpo."},
+            {"REGRAS DE JOGO", "Inimigos concedem XP; baús podem ser abertos com E; ao subir de nível, escolha"},
+            {"", "uma melhoria com 1, 2 ou 3. Preserve sua vida e use ataques, esquiva e bloqueio."},
+            {"ABSTRAÇÃO", "Entity, Enemy, Particle e Combatant definem modelos e contratos do jogo."},
+            {"ENCAPSULAMENTO", "Os estados internos são protegidos e acessados por métodos controlados."},
+            {"HERANÇA", "Player e inimigos reutilizam a estrutura comum de Entity."},
+            {"POLIMORFISMO", "A lista de inimigos permite que cada tipo execute seu próprio comportamento."},
+            {"TECNOLOGIA", "Projeto acadêmico feito em Java com Swing, AWT e renderização Graphics2D."}
+        };
+        int firstY = 151;
+        for (int i = 0; i < sections.length; i++) {
+            int y = firstY + i * 35;
+            if (!sections[i][0].isEmpty()) {
+                g.setFont(buttonFont);
+                g.setColor(new Color(246, 207, 123));
+                g.drawString(sections[i][0], 112, y);
+            }
+            g.setFont(detailFont);
+            g.setColor(new Color(239, 230, 215));
+            g.drawString(sections[i][1], 280, y);
+        }
+        drawBackHint(g, width, height);
+    }
+
+    private void drawAnimatedBackground(Graphics2D g, int width, int height, Component observer) {
+        Object previousInterpolation = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(menuBackground, 0, 0, width, height, observer);
+        if (previousInterpolation != null) {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, previousInterpolation);
+        }
+    }
+
+    private void drawSubmenuBackground(Graphics2D g, int width, int height, Component observer, String title) {
+        drawAnimatedBackground(g, width, height, observer);
+        g.setColor(new Color(5, 4, 6, 205));
+        g.fillRect(0, 0, width, height);
+        int x = 58;
+        int y = 48;
+        int panelWidth = width - 116;
+        int panelHeight = height - 96;
+        g.setColor(new Color(20, 14, 14, 232));
+        g.fillRect(x, y, panelWidth, panelHeight);
+        g.setColor(new Color(183, 137, 65));
+        g.setStroke(new BasicStroke(2));
+        g.drawRect(x, y, panelWidth, panelHeight);
+        g.setColor(new Color(246, 207, 123));
         g.setFont(titleFont);
-        g.setColor(new Color(240, 50, 30));
-        String title = "GOOD OF WAR";
-        int tw = g.getFontMetrics().stringWidth(title);
-        g.drawString(title, (width - tw) / 2, by + 65);
+        g.drawString(title, x + 48, y + 58);
+        g.setColor(new Color(183, 137, 65, 180));
+        g.fillRect(x + 48, y + 73, panelWidth - 96, 1);
+    }
 
-        // Subtítulo
-        g.setFont(subtitleFont);
-        g.setColor(new Color(220, 190, 120));
-        String sub = "— Projeto Acadêmico SENAI • Programação Orientada a Objetos —";
-        int sw = g.getFontMetrics().stringWidth(sub);
-        g.drawString(sub, (width - sw) / 2, by + 105);
-
-        // Pilares POO em destaque
+    private void drawBackHint(Graphics2D g, int width, int height) {
         g.setFont(detailFont);
-        g.setColor(new Color(180, 180, 190));
-        String oop = "Pilares Implementados: [Abstração] • [Encapsulamento] • [Herança] • [Polimorfismo]";
-        int ow = g.getFontMetrics().stringWidth(oop);
-        g.drawString(oop, (width - ow) / 2, by + 140);
-
-        // Painel de Controles
-        int panelY = by + 170;
-        g.setColor(new Color(45, 35, 38));
-        g.fillRect(bx + 40, panelY, boxW - 80, 204);
-        g.setColor(new Color(160, 120, 40));
-        g.drawRect(bx + 40, panelY, boxW - 80, 204);
-
-        g.setFont(new Font("Georgia", Font.BOLD, 15));
-        g.setColor(new Color(255, 215, 100));
-        g.drawString("COMANDOS DE BATALHA DE KRATOS:", bx + 60, panelY + 30);
-
-        g.setFont(detailFont);
-        g.setColor(Color.WHITE);
-        g.drawString("• A / D ou Setas: Movimentar Kratos pelo Templo de Esparta", bx + 60, panelY + 58);
-        g.drawString("• W / Espaço: Salto Atlético com Gravidade", bx + 60, panelY + 82);
-        g.drawString("• J ou Z: Ataque Leve com as Lâminas do Caos (Combo de 3 Golpes)", bx + 60, panelY + 106);
-        g.drawString("• K ou X: Cyclone of Chaos (Ataque Pesado em Área 360°)", bx + 60, panelY + 130);
-        g.drawString("• L ou C: Esquiva | U ou Shift: Bloqueio | I: Fúria | E: Abrir baú", bx + 60, panelY + 154);
-        g.drawString("• Derrote inimigos para ganhar XP | 1 / 2 / 3: escolher melhoria ao subir de nível", bx + 60, panelY + 180);
-
-        // Botão pulsar para iniciar
-        float pulse = (float) ((Math.sin(animTimer * 2) + 1.0) / 2.0);
-        Color startCol = new Color(255, (int) (180 + pulse * 60), 40);
-        g.setFont(buttonFont);
-        g.setColor(startCol);
-        String startText = "▶ PRESSIONE [ENTER] OU [ESPAÇO] PARA COMEÇAR ◀";
-        int stw = g.getFontMetrics().stringWidth(startText);
-        g.drawString(startText, (width - stw) / 2, by + boxH - 35);
+        g.setColor(new Color(235, 218, 190));
+        String hint = "ESC para voltar";
+        g.drawString(hint, (width - g.getFontMetrics().stringWidth(hint)) / 2, height - 68);
     }
 
     private void renderLevelUp(Graphics2D g, int width, int height) {
@@ -171,7 +285,7 @@ public class MenuOverlay {
         g.drawString(title, (width - g.getFontMetrics().stringWidth(title)) / 2, height / 2 - 60);
         g.setFont(subtitleFont);
         g.setColor(Color.WHITE);
-        String next = stageNumber < 3 ? "Pressione [ENTER] para seguir para a proxima arena" : "A batalha final espera por voce";
+        String next = stageNumber < 4 ? "Pressione [ENTER] para seguir para a proxima arena" : "A batalha final espera por voce";
         g.drawString(next, (width - g.getFontMetrics().stringWidth(next)) / 2, height / 2 + 8);
     }
 
@@ -210,7 +324,7 @@ public class MenuOverlay {
 
         g.setFont(subtitleFont);
         g.setColor(Color.WHITE);
-        String sub = "O Arauto de Ares e suas legiões foram aniquilados!";
+        String sub = "Ares e suas legiões foram derrotados!";
         int sw = g.getFontMetrics().stringWidth(sub);
         g.drawString(sub, (width - sw) / 2, height / 2 - 10);
 

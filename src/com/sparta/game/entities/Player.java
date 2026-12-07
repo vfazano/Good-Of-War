@@ -14,15 +14,16 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 
 /**
  * ============================================================================
  * PILARES DA POO: HERANÇA, ENCAPSULAMENTO & POLIMORFISMO
  * ============================================================================
- * Representa o protagonista: Kratos, o Fantasma de Esparta (Ghost of Sparta).
- * Herda de Entity e implementa todas as mecânicas das Lâminas do Caos,
- * esquiva com rolamento, bloqueio com o Velo de Ouro / Escudo e a Fúria Espartana.
+ * Representa o protagonista: um guerreiro espartano errante.
+ * Herda de Entity e implementa combate com kopis gêmeas,
+ * esquiva com rolamento, bloqueio com escudo e modo de fúria.
  */
 public class Player extends Entity {
 
@@ -43,6 +44,7 @@ public class Player extends Entity {
     private boolean blocking;
     private boolean dodging;
     private int dodgeTimer;
+    private static final int DODGE_DURATION = 18;
 
     private int attackState; // 0 = Idle, 1 = Slash 1, 2 = Slash 2, 3 = Heavy Finisher, 4 = Cyclone
     private int attackTimer;
@@ -52,6 +54,10 @@ public class Player extends Entity {
     private static final double WALK_SPEED = 4.8;
     private static final double RAGE_WALK_SPEED = 6.8;
     private static final double JUMP_FORCE = -12.5;
+    private static final int JUMP_BUFFER_DURATION = 8;
+    private static final int COYOTE_TIME_DURATION = 8;
+    private int jumpBufferFrames;
+    private int coyoteFrames;
 
     public Player(double startX, double startY) {
         super(startX, startY, 44, 68, 100);
@@ -81,6 +87,17 @@ public class Player extends Entity {
         InputManager input = context.getInputManager();
         comboTracker.update();
 
+        if (input.isJump()) {
+            jumpBufferFrames = JUMP_BUFFER_DURATION;
+        } else if (jumpBufferFrames > 0) {
+            jumpBufferFrames--;
+        }
+        if (onGround) {
+            coyoteFrames = COYOTE_TIME_DURATION;
+        } else if (coyoteFrames > 0) {
+            coyoteFrames--;
+        }
+
         // 1. Atualizar Fúria Espartana (Spartan Rage)
         if (inRageMode) {
             rageTimer--;
@@ -109,8 +126,8 @@ public class Player extends Entity {
             }
         } else if (input.isDodge() && onGround && attackTimer <= 0) {
             dodging = true;
-            dodgeTimer = 18;
-            invulnerableFrames = 18;
+            dodgeTimer = DODGE_DURATION;
+            invulnerableFrames = DODGE_DURATION;
             context.getSoundManager().playJumpSound();
         }
 
@@ -130,13 +147,17 @@ public class Player extends Entity {
         }
 
         // 5. Pulo
-        if (input.isJump() && onGround && !blocking && !dodging && attackTimer <= 0) {
+        if (jumpBufferFrames > 0 && coyoteFrames > 0 && !blocking && !dodging) {
             vy = JUMP_FORCE;
             onGround = false;
+            jumpBufferFrames = 0;
+            coyoteFrames = 0;
+            attackTimer = 0;
+            attackState = 0;
             context.getSoundManager().playJumpSound();
         }
 
-        // 6. Ataques com as Lâminas do Caos (Blades of Chaos)
+        // 6. Ataques com as kopis gêmeas.
         handleCombatInputs(context, input);
 
         // 7. Atualização da física herdada de Entity
@@ -149,8 +170,10 @@ public class Player extends Entity {
         if (attackTimer > 0) {
             attackTimer--;
             // Geração contínua de partículas de fogo durante o golpe
-            double bladeX = facingRight ? (x + width + 20) : (x - 20);
-            double bladeY = y + 25;
+            boolean heavyAttack = attackState == 4;
+            double bladeOffset = heavyAttack ? 62 + 26 : 68 + 35;
+            double bladeX = x + width / 2.0 + (facingRight ? bladeOffset : -bladeOffset);
+            double bladeY = y + (heavyAttack ? 28 : 23);
             context.addParticle(new FireParticle(bladeX, bladeY, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 20, 5f));
 
             if (attackTimer <= 0) {
@@ -187,7 +210,7 @@ public class Player extends Entity {
         DamageInfo damageInfo = new DamageInfo(finalDamage, type, kbX, -3.0, nextCombo == 3, true);
 
         // Cria a hitbox de alcance das correntes
-        int hitWidth = (nextCombo == 3) ? 90 : 75;
+        int hitWidth = (nextCombo == 3) ? 115 : 100;
         int hitX = facingRight ? (int) (x + width) : (int) (x - hitWidth);
         int hitY = (int) (y + 10);
         Hitbox hitbox = new Hitbox(hitX, hitY, hitWidth, 50, damageInfo, 10);
@@ -309,21 +332,22 @@ public class Player extends Entity {
      * ========================================================================
      * PILAR DA POO: POLIMORFISMO (@Override)
      * ========================================================================
-     * Renderização detalhada e procedural de Kratos (Fantasma de Esparta).
+     * Renderização procedural do guerreiro e de sua couraça branca ornamentada.
      */
     @Override
     public void render(Graphics2D g) {
         if (!alive) {
-            renderKratosFallen(g);
+            renderWarriorFallen(g);
             return;
         }
 
         // Efeito de piscar ao receber dano
-        if (invulnerableFrames > 0 && (invulnerableFrames % 4 < 2)) {
+        if (!dodging && invulnerableFrames > 0 && (invulnerableFrames % 4 < 2)) {
             return;
         }
 
         Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
         // Aura de Fúria Espartana
         if (inRageMode) {
@@ -335,6 +359,21 @@ public class Player extends Entity {
         int dir = facingRight ? 1 : -1;
         int cx = (int) (x + width / 2);
         int cy = (int) y;
+
+        if (dodging) {
+            g2.setColor(new Color(207, 183, 142, 100));
+            g2.fillOval((int) x - 8, cy + height - 10, width + 16, 13);
+            g2.setColor(new Color(231, 205, 157, 145));
+            g2.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            int trailDirection = facingRight ? -1 : 1;
+            g2.drawLine(cx + trailDirection * 16, cy + height - 15,
+                    cx + trailDirection * 36, cy + height - 21);
+            g2.drawLine(cx + trailDirection * 13, cy + height - 8,
+                    cx + trailDirection * 29, cy + height - 11);
+
+            double progress = (DODGE_DURATION - dodgeTimer) / (double) (DODGE_DURATION - 1);
+            g2.rotate(progress * Math.PI * 2, cx, cy + height / 2.0);
+        }
 
         // 1. Pernas, sandalias e grevas de bronze
         g2.setColor(new Color(75, 43, 35));
@@ -351,73 +390,156 @@ public class Player extends Entity {
         g2.setColor(new Color(235, 190, 91));
         g2.drawLine(cx - 11, cy + 54, cx - 6, cy + 54);
         g2.drawLine(cx + 6, cy + 54, cx + 11, cy + 54);
+        g2.setColor(new Color(93, 73, 52));
+        g2.drawLine(cx - 14, cy + 59, cx - 5, cy + 59);
+        g2.drawLine(cx + 5, cy + 59, cx + 14, cy + 59);
 
-        // 2. Pteruges de couro com tiras individuais e cinto de bronze
-        g2.setColor(new Color(91, 24, 28));
-        g2.fillPolygon(new int[]{cx - 16, cx + 16, cx + 14, cx - 14},
-                       new int[]{cy + 37, cy + 37, cy + 52, cy + 52}, 4);
-        g2.setColor(new Color(132, 31, 34));
-        for (int strip = -10; strip <= 10; strip += 7) {
-            g2.fillPolygon(new int[]{cx + strip, cx + strip + 5, cx + strip + 4, cx + strip + 1},
-                           new int[]{cy + 40, cy + 40, cy + 52, cy + 52}, 4);
+        // 2. Saiote grego vermelho com pregas, borda dourada e fivela.
+        g2.setColor(new Color(83, 27, 29));
+        g2.fillPolygon(new int[]{cx - 17, cx + 17, cx + 16, cx + 12, cx + 7, cx,
+                cx - 7, cx - 12, cx - 16},
+                new int[]{cy + 37, cy + 37, cy + 53, cy + 50, cy + 53, cy + 50,
+                cy + 53, cy + 50, cy + 53}, 9);
+        g2.setColor(new Color(146, 43, 35));
+        for (int pleat = -12; pleat <= 9; pleat += 7) {
+            g2.drawLine(cx + pleat, cy + 40, cx + pleat - 1, cy + 49);
         }
         g2.setColor(new Color(202, 151, 59));
         g2.fillRoundRect(cx - 17, cy + 35, 34, 5, 2, 2);
         g2.setColor(new Color(248, 207, 111));
-        g2.fillRect(cx - 2, cy + 36, 5, 3);
+        g2.fillRect(cx - 3, cy + 36, 6, 3);
+        g2.setColor(new Color(60, 38, 29));
+        g2.drawLine(cx, cy + 40, cx, cy + 47);
+        g2.setColor(new Color(225, 175, 83));
+        g2.drawLine(cx - 15, cy + 51, cx + 15, cy + 51);
+        g2.fillPolygon(new int[]{cx - 15, cx - 11, cx - 15}, new int[]{cy + 48, cy + 51, cy + 54}, 3);
+        g2.fillPolygon(new int[]{cx + 15, cx + 11, cx + 15}, new int[]{cy + 48, cy + 51, cy + 54}, 3);
 
-        // 3. Tronco atletico, ombros e planos de sombra
-        g2.setColor(new Color(177, 177, 184));
-        g2.fillRoundRect(cx - 16, cy + 17, 32, 22, 9, 8);
-        g2.setColor(new Color(218, 216, 213));
-        g2.fillRoundRect(cx - 13, cy + 18, 26, 18, 7, 7);
-        g2.setColor(new Color(153, 153, 162));
-        g2.fillOval(cx - 12, cy + 20, 12, 8);
-        g2.fillOval(cx + 1, cy + 20, 12, 8);
-        g2.setColor(new Color(188, 187, 190));
+        // 3. Tronco robusto com pele clara.
+        g2.setColor(new Color(190, 170, 150));
+        g2.fillRoundRect(cx - 21, cy + 16, 42, 25, 12, 10);
+        g2.setColor(new Color(232, 218, 198));
+        g2.fillRoundRect(cx - 17, cy + 18, 34, 20, 10, 8);
+        g2.setColor(new Color(195, 176, 155));
+        g2.fillOval(cx - 14, cy + 21, 13, 9);
+        g2.fillOval(cx + 1, cy + 21, 13, 9);
+        g2.setColor(new Color(178, 157, 137));
         g2.drawLine(cx, cy + 22, cx, cy + 35);
-        g2.drawLine(cx - 8, cy + 31, cx - 2, cy + 32);
-        g2.drawLine(cx + 2, cy + 32, cx + 8, cy + 31);
+        g2.drawLine(cx - 10, cy + 32, cx - 2, cy + 33);
+        g2.drawLine(cx + 2, cy + 33, cx + 10, cy + 32);
 
-        // 4. Tatuagem vermelha atravessando ombro e peito
-        g2.setColor(new Color(174, 28, 35));
+        // Bracos claros expostos e braceletes largos de bronze.
+        g2.setColor(new Color(220, 202, 181));
+        g2.fillRoundRect(cx - 25, cy + 23, 9, 21, 5, 5);
+        g2.fillRoundRect(cx + 16, cy + 23, 9, 21, 5, 5);
+        g2.setColor(new Color(135, 89, 39));
+        g2.fillRoundRect(cx - 26, cy + 34, 11, 9, 3, 3);
+        g2.fillRoundRect(cx + 15, cy + 34, 11, 9, 3, 3);
+        g2.setColor(new Color(225, 175, 83));
+        g2.drawLine(cx - 25, cy + 37, cx - 16, cy + 37);
+        g2.drawLine(cx + 16, cy + 37, cx + 25, cy + 37);
+
+        // Ombreiras marfim com filete vermelho e rebites dourados.
+        g2.setColor(new Color(103, 91, 79));
+        g2.fillRoundRect(cx - 25, cy + 15, 15, 17, 7, 7);
+        g2.fillRoundRect(cx + 10, cy + 15, 15, 17, 7, 7);
+        g2.setColor(new Color(230, 225, 211));
+        g2.fillRoundRect(cx - 23, cy + 16, 12, 14, 6, 6);
+        g2.fillRoundRect(cx + 11, cy + 16, 12, 14, 6, 6);
+        g2.setColor(new Color(153, 39, 34));
+        g2.fillRect(cx - 21, cy + 27, 8, 2);
+        g2.fillRect(cx + 13, cy + 27, 8, 2);
+        g2.setColor(new Color(211, 165, 79));
+        g2.fillOval(cx - 20, cy + 19, 3, 3);
+        g2.fillOval(cx + 17, cy + 19, 3, 3);
+
+        // Couraca branca segmentada com filetes vermelhos de motivo meandro.
+        g2.setColor(new Color(102, 91, 81));
+        g2.fillRoundRect(cx - 19, cy + 17, 38, 23, 8, 8);
+        g2.setColor(new Color(229, 224, 211));
+        g2.fillRoundRect(cx - 17, cy + 17, 34, 20, 7, 7);
+        g2.setColor(new Color(246, 241, 226));
+        g2.fillPolygon(new int[]{cx - 14, cx - 7, cx, cx + 7, cx + 14, cx + 11,
+                cx + 5, cx, cx - 5, cx - 11},
+                new int[]{cy + 19, cy + 17, cy + 20, cy + 17, cy + 19, cy + 33,
+                cy + 36, cy + 34, cy + 36, cy + 33}, 10);
+        g2.setColor(new Color(153, 39, 34));
+        g2.setStroke(new BasicStroke(2));
+        g2.drawLine(cx - 11, cy + 23, cx - 5, cy + 23);
+        g2.drawLine(cx - 5, cy + 23, cx - 5, cy + 27);
+        g2.drawLine(cx - 5, cy + 27, cx, cy + 27);
+        g2.drawLine(cx, cy + 27, cx, cy + 23);
+        g2.drawLine(cx, cy + 23, cx + 6, cy + 23);
+        g2.drawLine(cx + 6, cy + 23, cx + 6, cy + 27);
+        g2.drawLine(cx + 6, cy + 27, cx + 11, cy + 27);
+        g2.setColor(new Color(191, 145, 71));
+        g2.drawLine(cx - 14, cy + 31, cx + 14, cy + 31);
+
+        // Marca de batalha vermelha integrada ao desenho da couraça.
+        g2.setColor(new Color(91, 29, 34));
         g2.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        if (facingRight) {
-            g2.drawLine(cx - 12, cy + 18, cx - 7, cy + 24);
-            g2.drawLine(cx - 7, cy + 24, cx - 3, cy + 34);
-            g2.drawLine(cx - 3, cy + 34, cx + 8, cy + 30);
-        } else {
-            g2.drawLine(cx + 12, cy + 18, cx + 7, cy + 24);
-            g2.drawLine(cx + 7, cy + 24, cx + 3, cy + 34);
-            g2.drawLine(cx + 3, cy + 34, cx - 8, cy + 30);
+        g2.drawLine(cx - 9, cy + 20, cx - 5, cy + 24);
+        g2.drawLine(cx - 5, cy + 24, cx + 1, cy + 25);
+        g2.drawLine(cx + 1, cy + 25, cx + 6, cy + 30);
+        g2.drawLine(cx + 6, cy + 30, cx + 11, cy + 31);
+        g2.setColor(new Color(190, 43, 42));
+        g2.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(cx - 9, cy + 19, cx - 5, cy + 23);
+        g2.drawLine(cx - 5, cy + 23, cx + 1, cy + 24);
+        g2.drawLine(cx + 1, cy + 24, cx + 6, cy + 29);
+        g2.drawLine(cx + 6, cy + 29, cx + 11, cy + 30);
+
+        // 4. Rosto raspado com contorno, olhos equilibrados e barba definida.
+        g2.setColor(new Color(108, 80, 67));
+        g2.fillOval(cx - 12, cy, 24, 23);
+        g2.setColor(new Color(196, 174, 151));
+        g2.fillOval(cx - 10, cy + 1, 20, 20);
+        g2.setColor(new Color(231, 214, 190));
+        g2.fillOval(cx - 9, cy + 3, 17, 15);
+        g2.setColor(new Color(243, 229, 207));
+        g2.drawArc(cx - 7, cy + 2, 14, 8, 20, 140);
+
+        int earX = cx - dir * 10 - 2;
+        g2.setColor(new Color(173, 134, 111));
+        g2.fillOval(earX, cy + 8, 5, 7);
+        g2.setColor(new Color(119, 84, 69));
+        g2.drawArc(earX + 1, cy + 9, 3, 5, 285, 180);
+
+        for (int eyeSide = -1; eyeSide <= 1; eyeSide += 2) {
+            int eyeCenter = cx + eyeSide * 4;
+            g2.setColor(new Color(142, 108, 88));
+            g2.fillOval(eyeCenter - 3, cy + 7, 6, 4);
+            g2.setColor(new Color(243, 231, 211));
+            g2.fillOval(eyeCenter - 2, cy + 8, 4, 2);
+            g2.setColor(new Color(70, 50, 42));
+            g2.fillOval(eyeCenter + dir - 1, cy + 8, 2, 2);
+            g2.setColor(new Color(255, 249, 230));
+            g2.fillRect(eyeCenter + dir - 1, cy + 8, 1, 1);
+            g2.setColor(new Color(87, 61, 49));
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawLine(eyeCenter - 2, cy + 6, eyeCenter + 2, cy + 5);
         }
 
-        // 5. Cabeça, barba angular e marca vermelha facial
-        g2.setColor(new Color(176, 176, 183));
-        g2.fillOval(cx - 11, cy + 1, 22, 20);
-        g2.setColor(new Color(221, 219, 216));
-        g2.fillOval(cx - 9, cy + 2, 18, 16);
-        g2.setColor(new Color(45, 37, 36));
-        if (dir > 0) {
-            g2.fillPolygon(new int[]{cx - 2, cx + 10, cx + 10, cx + 5, cx + 2},
-                           new int[]{cy + 12, cy + 11, cy + 18, cy + 23, cy + 19}, 5);
-        } else {
-            g2.fillPolygon(new int[]{cx + 2, cx - 10, cx - 10, cx - 5, cx - 2},
-                           new int[]{cy + 12, cy + 11, cy + 18, cy + 23, cy + 19}, 5);
-        }
-        g2.setColor(new Color(174, 28, 35));
-        g2.fillPolygon(new int[]{cx - dir * 7, cx - dir * 4, cx - dir * 3, cx - dir * 6},
-                       new int[]{cy + 3, cy + 5, cy + 17, cy + 19}, 4);
-        g2.setColor(new Color(133, 22, 29));
-        g2.drawLine(cx - dir * 6, cy + 7, cx - dir * 4, cy + 9);
+        g2.setColor(new Color(167, 130, 105));
+        g2.drawLine(cx + dir, cy + 10, cx + dir * 2, cy + 14);
+        g2.drawLine(cx + dir * 2, cy + 14, cx + dir, cy + 15);
 
-        // Olhar e sobrancelha voltados para a direcao do movimento
-        g2.setColor(new Color(49, 39, 38));
-        g2.drawLine(cx + dir * 1, cy + 7, cx + dir * 7, cy + 6);
-        g2.setColor(inRageMode ? new Color(255, 75, 20) : new Color(80, 42, 34));
-        g2.fillRect(cx + dir * 3, cy + 9, 3, 2);
+        g2.setColor(new Color(60, 44, 37));
+        g2.fillPolygon(new int[]{cx - 9, cx - 7, cx - 3, cx, cx + 4, cx + 8,
+                cx + 10, cx + 8, cx + 6, cx + 3, cx, cx - 4, cx - 7},
+                new int[]{cy + 13, cy + 12, cy + 14, cy + 13, cy + 14, cy + 12,
+                cy + 15, cy + 20, cy + 23, cy + 25, cy + 23, cy + 24, cy + 20}, 13);
+        g2.setColor(new Color(77, 55, 45));
+        g2.fillPolygon(new int[]{cx - 6, cx - 1, cx, cx - 3, cx - 6},
+                new int[]{cy + 12, cy + 12, cy + 15, cy + 16, cy + 14}, 5);
+        g2.fillPolygon(new int[]{cx + 6, cx + 1, cx, cx + 3, cx + 6},
+                new int[]{cy + 12, cy + 12, cy + 15, cy + 16, cy + 14}, 5);
+        g2.setColor(new Color(126, 91, 70));
+        g2.drawLine(cx - 6, cy + 17, cx - 4, cy + 20);
+        g2.drawLine(cx + 1, cy + 18, cx + 3, cy + 21);
+        g2.drawLine(cx + 6, cy + 16, cx + 5, cy + 19);
 
-        // 6. Braceletes gravados e elos das correntes
+        // 5. Braceletes gravados.
         g2.setColor(new Color(130, 87, 34));
         g2.fillRoundRect(cx - 20, cy + 22, 7, 17, 3, 3);
         g2.fillRoundRect(cx + 13, cy + 22, 7, 17, 3, 3);
@@ -430,34 +552,25 @@ public class Player extends Entity {
         g2.drawLine(cx - 19, cy + 33, cx - 14, cy + 35);
         g2.drawLine(cx + 14, cy + 35, cx + 19, cy + 33);
 
-        // 7. Renderização das Ações Especiais (Ataques / Escudo)
+        // 6. Escudo e armas pessoais do guerreiro.
         if (blocking) {
             renderSpartanShield(g2, cx + dir * 18, cy + 18);
         } else if (attackState > 0) {
-            renderBladesOfChaosAttack(g2, cx, cy, dir);
+            renderTwinKopisAttack(g2, cx, cy, dir);
         } else {
-            // Lâminas guardadas nas costas
-            renderBladesOnBack(g2, cx, cy, dir);
+            renderTwinKopisAtWaist(g2, cx, cy, dir);
         }
 
         g2.dispose();
     }
 
-    private void renderBladesOnBack(Graphics2D g, int cx, int cy, int dir) {
-        g.setColor(new Color(74, 48, 34));
-        g.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine(cx - 8, cy + 30, cx + 3, cy + 12);
-        g.drawLine(cx + 8, cy + 30, cx - 3, cy + 12);
-        g.setColor(new Color(190, 133, 49));
-        g.setStroke(new BasicStroke(2));
-        g.drawLine(cx - 8, cy + 29, cx + 3, cy + 11);
-        g.drawLine(cx + 8, cy + 29, cx - 3, cy + 11);
-        g.setColor(new Color(192, 194, 193));
-        g.drawLine(cx + 3, cy + 11, cx + 11, cy + 4);
-        g.drawLine(cx - 3, cy + 11, cx - 11, cy + 4);
-        g.setColor(new Color(235, 225, 197));
-        g.drawLine(cx + 5, cy + 9, cx + 10, cy + 5);
-        g.drawLine(cx - 5, cy + 9, cx - 10, cy + 5);
+    private void renderTwinKopisAtWaist(Graphics2D g, int cx, int cy, int dir) {
+        renderChain(g, cx - 20, cy + 35, cx - 18, cy + 43, 4);
+        renderChain(g, cx + 20, cy + 35, cx + 18, cy + 43, 4);
+        renderKopisBlade(g, cx - 25, cy + 43, -1, 18, 9);
+        renderKopisBlade(g, cx + 25, cy + 43, 1, 18, 9);
+        renderBladeFlame(g, cx - 43, cy + 43, 6);
+        renderBladeFlame(g, cx + 43, cy + 43, 6);
     }
 
     private void renderSpartanShield(Graphics2D g, int sx, int sy) {
@@ -470,54 +583,125 @@ public class Player extends Entity {
         g.drawOval(sx - 14, sy + 4, 28, 28);
         g.fillOval(sx - 4, sy + 14, 8, 8);
 
-        // Letra grega Lambda (Λ) gravada em vermelho
-        g.setColor(new Color(180, 20, 20));
+        // Emblema solar gravado no escudo.
+        g.setColor(new Color(180, 119, 43));
         g.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine(sx - 8, sy + 26, sx, sy + 10);
-        g.drawLine(sx, sy + 10, sx + 8, sy + 26);
+        g.drawOval(sx - 8, sy + 8, 16, 16);
+        g.drawLine(sx, sy + 6, sx, sy + 26);
+        g.drawLine(sx - 10, sy + 16, sx + 10, sy + 16);
         g.setColor(new Color(239, 191, 91));
         g.setStroke(new BasicStroke(1));
         g.drawLine(sx - 13, sy + 18, sx - 10, sy + 18);
         g.drawLine(sx + 10, sy + 18, sx + 13, sy + 18);
     }
 
-    private void renderBladesOfChaosAttack(Graphics2D g, int cx, int cy, int dir) {
-        // Corrente articulada e lamina curva em movimento
-        g.setColor(new Color(56, 49, 43));
-        g.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        int reachX = cx + dir * (attackState == 4 ? 75 : 65);
-        int reachY = cy + 22;
-        int handX = cx + dir * 15;
-        int handY = cy + 27;
-        g.drawLine(handX, handY, reachX, reachY);
-        g.setColor(new Color(222, 151, 51));
-        g.setStroke(new BasicStroke(2));
-        for (int link = 1; link < 5; link++) {
-            int linkX = handX + (reachX - handX) * link / 5;
-            int linkY = handY + (reachY - handY) * link / 5;
-            g.drawOval(linkX - 2, linkY - 2, 4, 4);
-        }
+    private void renderTwinKopisAttack(Graphics2D g, int cx, int cy, int dir) {
+        int bladeLength = attackState == 4 ? 26 : 35;
+        int reachX = cx + dir * (attackState == 4 ? 62 : 68);
+        int reachY = cy + (attackState == 4 ? 28 : 23);
+        g.setColor(new Color(217, 180, 103, 180));
+        g.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawArc(cx + dir * 8 - 21, cy + 3, 62, 50, dir > 0 ? 205 : -25, 115);
 
-        int[] bladeX = {reachX - dir * 3, reachX + dir * 7, reachX + dir * 21,
-                        reachX + dir * 17, reachX + dir * 10, reachX + dir * 6};
-        int[] bladeY = {reachY - 4, reachY - 12, reachY - 8,
-                        reachY + 1, reachY + 4, reachY + 12};
-        g.setColor(new Color(193, 195, 190));
-        g.fillPolygon(bladeX, bladeY, bladeX.length);
-        g.setColor(new Color(83, 75, 66));
-        g.setStroke(new BasicStroke(1.5f));
-        g.drawPolygon(bladeX, bladeY, bladeX.length);
-        g.setColor(new Color(255, 100, 24));
-        g.setStroke(new BasicStroke(2));
-        g.drawLine(reachX + dir * 2, reachY - 7, reachX + dir * 15, reachY - 6);
-        g.setColor(new Color(238, 170, 60));
-        g.fillOval(handX - 4, handY - 4, 8, 8);
+        renderChain(g, cx + dir * 14, cy + 30, reachX - dir * 7, reachY, 7);
+        int secondX = cx - dir * 18;
+        renderChain(g, cx - dir * 12, cy + 31, secondX + dir * 7, cy + 42, 6);
+
+        renderKopisBlade(g, reachX, reachY, dir, bladeLength, 13);
+        renderBladeFlame(g, reachX + dir * (bladeLength - 1), reachY, 12);
+        renderKopisBlade(g, secondX, cy + 42, -dir, 19, 10);
+        renderBladeFlame(g, secondX - dir * 18, cy + 42, 9);
     }
 
-    private void renderKratosFallen(Graphics2D g) {
-        g.setColor(new Color(190, 190, 195));
+    private void renderKopisBlade(Graphics2D g, int baseX, int baseY, int dir, int length, int height) {
+        int[] localX = {0, 2, 5, 9, 13, length - 3, length, length - 2, length - 6, length - 11, 2};
+        int[] localY = {-1, -height / 2, -height / 2 + 1, -height / 3, -height / 5,
+                0, 1, height / 3, height, height - 1, 2};
+        int[] bladeX = new int[localX.length];
+        int[] bladeY = new int[localY.length];
+        for (int i = 0; i < localX.length; i++) {
+            bladeX[i] = baseX + dir * localX[i];
+            bladeY[i] = baseY + localY[i];
+        }
+
+        g.setColor(new Color(44, 35, 32));
+        g.fillPolygon(bladeX, bladeY, bladeX.length);
+        g.setColor(new Color(157, 171, 181));
+        g.fillPolygon(bladeX, bladeY, bladeX.length);
+        g.setColor(new Color(63, 72, 76));
+        g.drawPolygon(bladeX, bladeY, bladeX.length);
+
+        g.setColor(new Color(230, 235, 225));
+        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(baseX + dir * 4, baseY + height / 2 - 1,
+                baseX + dir * (length - 6), baseY + height - 2);
+        g.drawLine(baseX + dir * (length - 6), baseY + height - 2,
+                baseX + dir * (length - 1), baseY + 1);
+        g.setColor(new Color(95, 106, 112));
+        g.drawLine(baseX + dir * 5, baseY, baseX + dir * (length - 7), baseY + 1);
+
+        // Pequeno meandro gravado no metal, junto a base da lamina.
+        g.setColor(new Color(139, 43, 39));
+        g.setStroke(new BasicStroke(1));
+        g.drawLine(baseX + dir * 5, baseY - 2, baseX + dir * 7, baseY);
+        g.drawLine(baseX + dir * 7, baseY, baseX + dir * 9, baseY - 2);
+        g.drawLine(baseX + dir * 9, baseY - 2, baseX + dir * 11, baseY);
+
+        g.setColor(new Color(75, 43, 30));
+        g.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(baseX - dir * 8, baseY, baseX - dir * 2, baseY);
+        g.setColor(new Color(190, 139, 66));
+        g.setStroke(new BasicStroke(1));
+        g.drawLine(baseX - dir * 6, baseY - 2, baseX - dir * 6, baseY + 2);
+        g.drawLine(baseX - dir * 4, baseY - 2, baseX - dir * 4, baseY + 2);
+        g.drawLine(baseX - dir, baseY - height / 2 - 1, baseX + dir * 2, baseY + height / 2 + 1);
+        g.setColor(new Color(229, 187, 105));
+        g.fillOval(baseX - dir * 9 - 1, baseY - 2, 4, 4);
+    }
+
+    private void renderChain(Graphics2D g, int x1, int y1, int x2, int y2, int linkCount) {
+        g.setColor(new Color(37, 30, 27));
+        g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(x1, y1, x2, y2);
+        for (int i = 0; i < linkCount; i++) {
+            double t = (i + 1.0) / (linkCount + 1);
+            int linkX = (int) Math.round(x1 + (x2 - x1) * t);
+            int linkY = (int) Math.round(y1 + (y2 - y1) * t);
+            if (i % 2 == 0) {
+                g.setColor(new Color(197, 149, 76));
+                g.fillOval(linkX - 2, linkY - 2, 5, 4);
+                g.setColor(new Color(37, 30, 27));
+                g.fillOval(linkX - 1, linkY - 1, 2, 2);
+                g.setColor(new Color(238, 198, 117));
+                g.drawLine(linkX - 2, linkY - 1, linkX + 1, linkY - 1);
+            } else {
+                g.setColor(new Color(154, 111, 58));
+                g.fillOval(linkX - 2, linkY - 2, 4, 5);
+                g.setColor(new Color(37, 30, 27));
+                g.fillOval(linkX - 1, linkY - 1, 2, 2);
+                g.setColor(new Color(238, 198, 117));
+                g.drawLine(linkX - 1, linkY - 2, linkX - 1, linkY + 1);
+            }
+        }
+    }
+
+    private void renderBladeFlame(Graphics2D g, int x, int y, int size) {
+        int flicker = (int) Math.round(Math.sin(System.nanoTime() / 120_000_000.0 + x) * 2);
+        Color outer = inRageMode ? new Color(195, 32, 14, 220) : new Color(205, 69, 17, 205);
+        g.setColor(outer);
+        g.fillPolygon(new int[]{x - 5, x - 3, x + flicker, x + 5, x + 4},
+                new int[]{y + 3, y - size / 2, y - size + flicker, y - size / 3, y + 3}, 5);
+        g.setColor(new Color(255, 142, 35, 225));
+        g.fillPolygon(new int[]{x - 3, x - 1, x + flicker, x + 3},
+                new int[]{y + 2, y - size / 3, y - size + 2 + flicker, y + 2}, 4);
+        g.setColor(new Color(255, 225, 133, 230));
+        g.drawLine(x, y, x + flicker, y - Math.max(2, size / 2));
+    }
+
+    private void renderWarriorFallen(Graphics2D g) {
+        g.setColor(new Color(190, 170, 150));
         g.fillRect((int) x, (int) y + height - 20, height, 20);
-        g.setColor(new Color(180, 20, 20));
+        g.setColor(new Color(104, 34, 31));
         g.drawLine((int) x + 10, (int) y + height - 12, (int) x + 35, (int) y + height - 12);
     }
 

@@ -25,11 +25,25 @@ public class Torch {
     }
 
     public void render(Graphics2D g) {
-        // Pedestal de bronze
-        g.setColor(new Color(120, 80, 40));
-        g.fillRect(x - 6, y, 12, 24);
-        g.setColor(new Color(170, 120, 60));
-        g.fillRect(x - 10, y - 4, 20, 6);
+        g.setColor(new Color(22, 18, 17, 100));
+        g.fillOval(x - 16, y + 20, 32, 8);
+
+        // Pedestal entalhado e braseiro de bronze.
+        g.setColor(new Color(91, 60, 36));
+        g.fillPolygon(new int[]{x - 5, x + 5, x + 8, x + 5, x - 5, x - 8},
+                new int[]{y - 1, y - 1, y + 18, y + 22, y + 22, y + 18}, 6);
+        g.setColor(new Color(174, 122, 57));
+        g.fillRect(x - 9, y + 2, 18, 4);
+        g.fillRect(x - 11, y + 17, 22, 5);
+        g.setColor(new Color(220, 174, 91));
+        g.drawLine(x - 4, y + 7, x + 4, y + 7);
+        g.drawLine(x - 5, y + 13, x + 5, y + 13);
+        g.fillOval(x - 3, y + 9, 6, 4);
+        g.setColor(new Color(76, 48, 30));
+        g.fillPolygon(new int[]{x - 12, x - 8, x + 8, x + 12, x + 8, x - 8},
+                new int[]{y - 6, y - 13, y - 13, y - 6, y - 2, y - 2}, 6);
+        g.setColor(new Color(203, 151, 68));
+        g.drawLine(x - 9, y - 8, x + 9, y - 8);
 
         // Chamas animadas
         double wobble = Math.sin(flickerTimer) * 3;
@@ -46,16 +60,21 @@ public class Torch {
         g2.fillOval(x - lightRadius, (y - 6) - lightRadius, lightRadius * 2, lightRadius * 2);
         g2.dispose();
 
-        // Chamas internas
-        g.setColor(new Color(255, 60, 10));
-        int[] px1 = {x - 8, x + 8, (int) (x + wobble)};
-        int[] py1 = {y - 4, y - 4, y - flameHeight};
-        g.fillPolygon(px1, py1, 3);
+        // Chama externa, núcleo claro e brasas.
+        g.setColor(new Color(194, 44, 13));
+        int[] px1 = {x - 10, x - 6, (int) (x + wobble), x + 8, x + 10};
+        int[] py1 = {y - 7, y - flameHeight / 2, y - flameHeight, y - flameHeight / 2, y - 7};
+        g.fillPolygon(px1, py1, px1.length);
 
-        g.setColor(new Color(255, 200, 30));
-        int[] px2 = {x - 4, x + 4, (int) (x + wobble * 0.5)};
-        int[] py2 = {y - 4, y - 4, y - (int) (flameHeight * 0.7)};
-        g.fillPolygon(px2, py2, 3);
+        g.setColor(new Color(255, 141, 27));
+        int[] px2 = {x - 6, x - 3, (int) (x + wobble * 0.5), x + 5, x + 6};
+        int[] py2 = {y - 7, y - flameHeight / 2, y - (int) (flameHeight * 0.72), y - flameHeight / 2, y - 7};
+        g.fillPolygon(px2, py2, px2.length);
+        g.setColor(new Color(255, 227, 120));
+        g.fillOval((int) (x + wobble * 0.35) - 2, y - 12, 4, 8);
+        g.setColor(new Color(255, 186, 57, 210));
+        g.fillOval(x - 12, y - flameHeight - 4, 3, 3);
+        g.fillOval(x + 9, y - flameHeight / 2 - 3, 2, 2);
     }
 
     public int getX() { return x; }
