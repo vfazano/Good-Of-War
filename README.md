@@ -1,4 +1,4 @@
-# ⚔️ Good of War — Jogo 2D em Java Puro
+# 🏛️ Good of War — Jogo 2D em Java Puro
 
 <div align="center">
   <img src="./Guerreiro%20em%20Chamas_%20Good%20of%20War.gif" alt="Good of War — Guerreiro em Chamas" width="100%">
