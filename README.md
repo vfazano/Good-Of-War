@@ -11,6 +11,10 @@
 
 Um jogo de ação hack-and-slash 2D side-scroller inspirado na franquia God of War, desenvolvido inteiramente em **Java puro** (Swing + AWT + Java Sound API), sem bibliotecas ou engines externas.
 
+## 😄 Por que "Good of War"?
+
+O nome é uma brincadeira com **God of War**: trocamos *God* por *Good* e fazemos aquela tradução propositalmente errada para **"O Bom de Guerra"**. É uma zoeira para lembrar o meme — não é erro de digitação; esse é o espírito descontraído do projeto! 😄
+
 ---
 
 ## 📸 Visão Geral
