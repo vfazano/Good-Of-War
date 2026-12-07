@@ -1,5 +1,12 @@
 # ⚔️ Good of War — Jogo 2D em Java Puro
 
+<div align="center">
+  <img src="./Guerreiro%20em%20Chamas_%20Good%20of%20War.gif" alt="Good of War — Guerreiro em Chamas" width="100%">
+  <br>
+  <img src="https://img.shields.io/badge/GOOD%20OF%20WAR-GUERREIRO%20EM%20CHAMAS-8B0000?style=for-the-badge&labelColor=240606" alt="Good of War — Guerreiro em Chamas">
+  <p><strong>⚔️ FORJE SUA LENDA · DOMINE A ARENA ⚔️</strong></p>
+</div>
+
 > **Projeto Acadêmico SENAI** — Disciplina: Programação Orientada a Objetos (POO)
 
 Um jogo de ação hack-and-slash 2D side-scroller inspirado na franquia God of War, desenvolvido inteiramente em **Java puro** (Swing + AWT + Java Sound API), sem bibliotecas ou engines externas.
